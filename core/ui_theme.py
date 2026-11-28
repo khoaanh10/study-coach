@@ -54,11 +54,13 @@ def icon_svg(name: str, size: int = 16) -> str:
     )
 
 
+from core.illustrations import KPI_ILLUS, illus_svg, nav_icon_css  # noqa: E402
+
 _CSS_PATH = Path(__file__).with_name("ui_theme.css")
 _FONT_LINKS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    '<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700'
+    '<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700'
     '&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">'
 )
 
@@ -66,14 +68,34 @@ _FONT_LINKS = (
 def inject_theme_css() -> str:
     """Trả về chuỗi <link> font + <style> đọc từ core/ui_theme.css (design tokens & component styles)."""
     css = _CSS_PATH.read_text(encoding="utf-8")
-    return _FONT_LINKS + "\n<style>\n" + clean_html(css) + "\n</style>"
+    return _FONT_LINKS + "\n<style>\n" + clean_html(css) + "\n" + nav_icon_css() + "\n</style>"
+
+
+def mascot_svg(size: int = 64) -> str:
+    """Linh vật mèo học bài (SVG màu, không cần file ảnh)."""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 100 100" '
+        'aria-hidden="true" style="flex:none;display:block">'
+        '<path d="M16 40 L20 8 L42 24 Z" fill="#FFC9A8" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>'
+        '<path d="M84 40 L80 8 L58 24 Z" fill="#FFC9A8" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>'
+        '<path d="M23 30 L25 17 L34 25 Z" fill="#FFA6C1"/><path d="M77 30 L75 17 L66 25 Z" fill="#FFA6C1"/>'
+        '<ellipse cx="50" cy="58" rx="40" ry="34" fill="#FFE3CC" stroke="#6B4A3A" stroke-width="3"/>'
+        '<ellipse cx="36" cy="56" rx="5" ry="6.5" fill="#3B2F2F"/><ellipse cx="64" cy="56" rx="5" ry="6.5" fill="#3B2F2F"/>'
+        '<circle cx="38" cy="53.5" r="1.8" fill="#fff"/><circle cx="66" cy="53.5" r="1.8" fill="#fff"/>'
+        '<ellipse cx="24" cy="68" rx="7" ry="4.5" fill="#FF9DB8" opacity=".75"/>'
+        '<ellipse cx="76" cy="68" rx="7" ry="4.5" fill="#FF9DB8" opacity=".75"/>'
+        '<path d="M44 68 Q50 75 56 68" fill="none" stroke="#6B4A3A" stroke-width="3" stroke-linecap="round"/>'
+        '<path d="M47 63 L53 63 L50 66.5 Z" fill="#E4749B"/>'
+        '<path d="M20 22 Q50 2 80 22" fill="none" stroke="#C8763A" stroke-width="6" stroke-linecap="round" opacity="0"/>'
+        '</svg>'
+    )
 
 
 def render_brand_lockup_html(subtitle: str = "Gia sư hiểu năng lực từng người học trên tài liệu riêng") -> str:
     return clean_html(
         f"""
         <div class="sc-brand-lockup">
-          <div class="sc-logo-box">{icon_svg("brain", 22)}</div>
+          <div class="sc-logo-box">{mascot_svg(34)}</div>
           <div>
             <div class="sc-title">Study Coach</div>
             <p class="sc-subtitle">{esc(subtitle)}</p>
@@ -115,6 +137,7 @@ def render_login_hero_html() -> str:
     return clean_html(
         f"""
         <div class="sc-hero">
+          <div class="sc-hero-mascot">{mascot_svg(120)}</div>
           {render_brand_lockup_html("Adaptive Personal AI Tutor · AIA19 Group 1")}
           <div>
             <div class="sc-hero-headline">Học đúng chỗ mình còn yếu, trên <em>chính tài liệu của bạn</em>.</div>
@@ -327,7 +350,7 @@ def render_chat_header_html(is_live: bool) -> str:
           <div class="sc-chat-avatar-badge">{icon_svg("brain", 22)}</div>
           <div>
             <div class="sc-chat-name"><span>Study Coach AI</span> {pill}</div>
-            <div class="sc-chat-sub">Gia sư Socratic thích ứng theo tài liệu của bạn</div>
+            <div class="sc-chat-sub">Gia sư của bạn</div>
           </div>
         </div>
         """
@@ -338,9 +361,9 @@ def render_chat_empty_html(name: str, level: str) -> str:
     return clean_html(
         f"""
         <div class="sc-empty">
-          <div class="sc-empty-icon">{icon_svg("brain", 28)}</div>
+          <div class="sc-empty-icon">{mascot_svg(56)}</div>
           <div class="sc-empty-title">Chào {esc(name)}, hôm nay học gì?</div>
-          <div class="sc-empty-text">Gia sư đã nạp hồ sơ của bạn (trình độ <b>{esc(level)}</b>). Chọn một gợi ý bên dưới hoặc đặt câu hỏi về tài liệu ở thanh nhập liệu.</div>
+          <div class="sc-empty-text">Trình độ: <b>{esc(level)}</b>. Chọn gợi ý hoặc hỏi bất cứ điều gì.</div>
         </div>
         """
     )
@@ -414,9 +437,12 @@ def render_bento_strip_html(dna: LearnerDNA, coverage: dict, activity: dict | No
 
     def card(icon: str, label: str, value: str, meta: str, alert: bool = False, extra: str = "") -> str:
         cls = " alert" if alert else ""
+        if icon in KPI_ILLUS:
+            badge = f'<span class="sc-kpi-illus">{illus_svg(KPI_ILLUS[icon], 44)}</span>'
+        else:
+            badge = f'<span class="sc-kpi-icon{cls}">{icon_svg(icon, 16)}</span>'
         return (
-            f'<div class="sc-kpi"><div class="sc-kpi-top"><span class="sc-kpi-label">{label}</span>'
-            f'<span class="sc-kpi-icon{cls}">{icon_svg(icon, 16)}</span></div>'
+            f'<div class="sc-kpi"><div class="sc-kpi-top"><span class="sc-kpi-label">{label}</span>{badge}</div>'
             f'<div class="sc-kpi-value">{value}</div><div class="sc-kpi-meta">{meta}</div>{extra}</div>'
         )
 

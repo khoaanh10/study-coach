@@ -87,12 +87,12 @@ NAV_LABELS = {
 
 # Tiêu đề + mô tả ngắn đầu mỗi trang (trang Gia sư dùng trọn chiều cao cho khung chat nên không có).
 PAGE_HEADS = {
-    "review": ("Ôn hôm nay", "Một phiên 5–10 phút gom các khái niệm đến hạn ôn và lỗi tư duy đang mở."),
-    "doc": ("Tài liệu", "Đọc toàn bộ tài liệu đang học. Trích dẫn của Gia sư dẫn tới đúng mục ở đây."),
-    "map": ("Bản đồ năng lực", "Mức thành thạo từng khái niệm trong tài liệu và bước nên học tiếp theo."),
-    "practice": ("Luyện tập", "Quiz thích ứng theo điểm yếu và vấn đáp ngược Feynman."),
-    "lab": ("Phòng Lab", "Soi mâu thuẫn ghi chú, xử lý sự cố giả lập và luyện phản biện."),
-    "analytics": ("Lộ trình & Số liệu", "Lộ trình ôn tập ưu tiên, sổ tay lỗi tư duy và số liệu kỹ thuật."),
+    "review": ("Ôn hôm nay", "5–10 phút mỗi ngày."),
+    "doc": ("Tài liệu", "Đọc tài liệu đang học."),
+    "map": ("Bản đồ năng lực", "Bạn đang vững phần nào."),
+    "practice": ("Luyện tập", "Quiz theo điểm yếu."),
+    "lab": ("Phòng Lab", "Thử thách nâng cao."),
+    "analytics": ("Lộ trình & Số liệu", "Tiến bộ của bạn."),
 }
 
 
@@ -606,7 +606,7 @@ def _render_sidebar(dna: LearnerDNA, coverage: dict | None = None, with_nav: boo
     Trả về mục điều hướng người dùng vừa chọn (None nếu không vẽ điều hướng)."""
     picked_nav: str | None = None
     with st.sidebar:
-        st.markdown(render_brand_lockup_html("Gia sư AI theo năng lực của bạn"), unsafe_allow_html=True)
+        st.markdown(render_brand_lockup_html("Học vui mỗi ngày"), unsafe_allow_html=True)
         if with_nav:
             cur_nav = st.session_state.get("active_nav") or "coach"
             if cur_nav not in NAV_LABELS:
@@ -787,7 +787,7 @@ def _render_tab_map(dna: LearnerDNA, coverage: dict, activity: dict | None = Non
     p_quiz: Quiz | None = st.session_state.get("placement_quiz")
     if p_quiz and p_quiz.questions:
         with st.container(border=True, key="card_placement"):
-            st.markdown("#### Bài Chẩn đoán Năng lực Đầu vào (Thang Bloom: Nhớ → Hiểu → Vận dụng)")
+            st.markdown("#### Bài chẩn đoán đầu vào")
             if st.session_state.get("placement_result") is None:
                 with st.form("placement_quiz_form", border=False):
                     p_picks = []
@@ -889,8 +889,7 @@ def _render_document_onboarding(dna: LearnerDNA) -> None:
         st.markdown(
             render_page_head_html(
                 "Nạp tài liệu học tập của bạn",
-                "Tải lên hoặc dán tài liệu bạn muốn học. Gia sư sẽ dựng bản đồ năng lực, "
-                "bài kiểm tra và hội thoại bám sát chính tài liệu đó.",
+                "Tải lên hoặc dán tài liệu để bắt đầu.",
             ),
             unsafe_allow_html=True,
         )
@@ -940,7 +939,7 @@ def _render_doc_manager(onboarding: bool = False) -> None:
                 key="doc_uploader" + sfx,
             )
             if uploaded:
-                st.caption(f"Đã chọn {len(uploaded)} file. Giới hạn xử lý quiz {config.MAX_INPUT_CHARS:,} ký tự; toàn bộ nội dung được index tự động.")
+                st.caption(f"Đã chọn {len(uploaded)} file.")
             if st.button("Nạp file & Dựng Bản đồ Năng lực", icon=":material/auto_awesome:", type="primary", key="btn_load_files" + sfx, width="stretch"):
                 if not uploaded:
                     st.warning("Hãy chọn ít nhất 1 file PDF, DOCX, PPTX, TXT hoặc MD trước.")
@@ -1269,7 +1268,7 @@ def _render_tab_lab(dna: LearnerDNA) -> None:
         c_in, c_out = st.columns([5.5, 6.5], gap="large")
         with c_in:
             with st.container(border=True, key="card_diff_in"):
-                st.caption("Khác với NotebookLM gộp chung mọi file, tính năng này tách bạch Ground Truth (Giáo trình) và My Notes (Ghi chép cá nhân) để phát hiện chỗ hiểu ngược và điểm mù.")
+                st.caption("So ghi chép của bạn với giáo trình để tìm chỗ hiểu sai.")
                 if st.session_state.doc_id == db.DEFAULT_DOC_ID:
                     sn1, sn2 = st.columns(2)
                     with sn1:
@@ -1399,7 +1398,7 @@ def _render_tab_lab(dna: LearnerDNA) -> None:
 
         h_left, h_right = st.columns([8, 4], vertical_alignment="center")
         with h_left:
-            st.caption("Hãy đóng vai Kỹ sư trực sự cố: chạy các công cụ điều tra bên dưới để thu thập manh mối trước khi chốt nguyên nhân gốc.")
+            st.caption("Điều tra manh mối rồi chốt nguyên nhân.")
         with h_right:
             if st.button("Đổi ca sự cố khác", icon=":material/refresh:", key="btn_next_incident", width="stretch"):
                 try:
@@ -1885,7 +1884,7 @@ def _render_tab_coach(dna: LearnerDNA) -> None:
                         unsafe_allow_html=True,
                     )
             else:
-                st.caption("Chưa ghi nhận lỗi tư duy đang mở — Gia sư sẽ tự đẩy độ sâu lên mức Vận dụng / Phân tích.")
+                st.caption("Chưa có lỗi nào.")
         with st.expander(
             "Chấm ảnh bài tập / sơ đồ (Vision AI)",
             icon=":material/attach_file:",
@@ -1932,7 +1931,7 @@ def _render_tab_coach(dna: LearnerDNA) -> None:
 
             img_sig = None
             if img_bytes is None:
-                st.caption("Tải lên ảnh bài làm hoặc sơ đồ (PNG/JPG) để Gia sư đối chiếu trực tiếp với tài liệu của bạn.")
+                st.caption("Gửi ảnh bài làm để Gia sư chấm.")
             else:
                 st.image(img_bytes, caption=img_caption, width="stretch")
                 img_sig = hashlib.sha256(img_bytes).hexdigest()
@@ -2158,7 +2157,7 @@ def _quiz_player(
                 for i in range(total)
             )
             st.markdown(f'<div class="sc-chips">{chips}</div>', unsafe_allow_html=True)
-            st.caption("Bạn có thể quay lại sửa trước khi nộp. Câu bỏ trống tính sai khi nộp.")
+            st.caption("Câu bỏ trống tính sai.")
         submitted = st.button(
             submit_label,
             icon=":material/done_all:",
@@ -2296,7 +2295,7 @@ def _render_tab_review(dna: LearnerDNA) -> None:
         with st.container(border=True, key="card_review_intro"):
             if not targets:
                 st.success("Hôm nay không có khái niệm nào đến hạn ôn và không còn lỗi tư duy đang mở.")
-                st.caption("Bạn vẫn có thể luyện thêm một bài quiz để giữ chuỗi ngày học.")
+                st.caption("Luyện thêm quiz để giữ chuỗi.")
                 n1, n2 = st.columns(2)
                 n1.button(
                     "Luyện Quiz thích ứng", icon=":material/quiz:", key="btn_review_to_quiz",
@@ -2309,8 +2308,7 @@ def _render_tab_review(dna: LearnerDNA) -> None:
             else:
                 st.markdown("#### Phiên ôn hôm nay")
                 st.caption(
-                    f"{len(targets)} mục cần ôn · khoảng 5–10 phút. Lỗi tư duy đang mở được hỏi trước, "
-                    "sau đó tới các khái niệm đến hạn theo lịch lặp lại ngắt quãng."
+                    f"{len(targets)} mục cần ôn · khoảng 5–10 phút."
                 )
                 st.markdown(render_review_targets_html(targets[:8]), unsafe_allow_html=True)
                 if len(targets) > 8:
@@ -2444,7 +2442,7 @@ def _render_progress_chart(dna: LearnerDNA) -> None:
     with st.container(border=True, key="card_progress_chart"):
         st.markdown("#### Tiến bộ theo thời gian")
         if not timeline:
-            st.caption("Chưa có dữ liệu: làm một bài quiz hoặc phiên ôn, điểm thành thạo mỗi ngày sẽ được vẽ ở đây.")
+            st.caption("Làm quiz để thấy biểu đồ.")
             return
         cmap: DocumentConceptMap | None = st.session_state.get("concept_map")
         ordered = [c.name for c in cmap.concepts] if cmap else []
@@ -2503,7 +2501,7 @@ def _render_progress_chart(dna: LearnerDNA) -> None:
                 f"{'tăng' if delta >= 0 else 'giảm'} {abs(delta):.0f} điểm sau {len(timeline)} ngày có học."
             )
         else:
-            st.caption(f"Mới có dữ liệu của 1 ngày ({last['day']}, tổng thể {last['overall']:.0f}%). Học thêm ngày khác để thấy xu hướng.")
+            st.caption(f"Mới có 1 ngày ({last['overall']:.0f}%).")
         with st.expander("Xem dạng bảng", icon=":material/table_rows:"):
             st.dataframe(
                 [
@@ -2770,7 +2768,7 @@ def _render_tab_analytics(dna: LearnerDNA) -> None:
         st.markdown('<p class="sc-section-eyebrow">Sổ tay Lỗi tư duy (SQLite)</p>', unsafe_allow_html=True)
         with st.container(border=True, key="card_misc_log"):
             if not dna.active_misconceptions and not dna.resolved_misconceptions:
-                st.caption("Chưa có lỗi tư duy nào được ghi nhận cho hồ sơ này.")
+                st.caption("Chưa có lỗi nào.")
             for m in dna.active_misconceptions:
                 st.markdown(render_misconception_card_html(m.topic, m.description, m.occurrences, False), unsafe_allow_html=True)
             for m in dna.resolved_misconceptions:
@@ -2838,7 +2836,7 @@ def _render_tab_analytics(dna: LearnerDNA) -> None:
     with col_tel:
         with st.container(border=True, key="card_telemetry"):
             st.markdown("#### Telemetry Token, Độ trễ & Chi phí")
-            st.caption("Số liệu toàn hệ thống (mọi người học dùng chung máy chủ này), không phải của riêng bạn.")
+            st.caption("Số liệu chung của hệ thống.")
             tel = db.get_telemetry_summary(limit=8)
             m1, m2, m3 = st.columns(3)
             m1.metric("Lượt gọi AI (toàn hệ thống)", tel["total_calls"])
@@ -2904,7 +2902,7 @@ def _render_tab_analytics(dna: LearnerDNA) -> None:
                         width="stretch",
                     )
             else:
-                st.caption("Bấm nút phía trên để chạy kiểm chứng trực tiếp bộ 20 câu hỏi đánh giá.")
+                st.caption("Bấm nút để chạy 20 câu đánh giá.")
 
     def _progress_panel() -> None:
         with st.container(border=True, key="card_progress"):
