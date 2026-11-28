@@ -107,7 +107,10 @@ def _init_app_once() -> bool:
 def _load_default_kb_and_map(use_live_embeddings: bool):
     text, sections, title = load_default_samples()
     kb = DualMemoryKnowledgeBase(
-        sections, embeddings=build_embeddings(demo_mode=not use_live_embeddings), fallback_text=text
+        sections,
+        embeddings=build_embeddings(demo_mode=not use_live_embeddings),
+        fallback_text=text,
+        persist_dir=config.CHROMA_DIR,
     )
     cmap = adaptive.extract_concept_map(text, db.DEFAULT_DOC_ID, title, demo_mode=True)
     return text, sections, title, kb, cmap
@@ -378,16 +381,18 @@ def _apply_new_document(text: str, sections: list[dict], title: str, doc_id: str
 
 @st.cache_resource(show_spinner=False)
 def _build_cached_doc_kb(doc_id: str, live: bool, _sections: list[dict], _doc_text: str) -> DualMemoryKnowledgeBase:
-    """Cache FAISS index theo (doc_id, live) để đăng nhập lại không phải gọi lại OpenAI Embeddings."""
+    """Cache KB trong RAM theo (doc_id, live); vector nằm trong Chroma trên đĩa (config.CHROMA_DIR) nên
+    khởi động lại server vẫn dùng lại được, không gọi lại OpenAI Embeddings."""
     return DualMemoryKnowledgeBase(
         _sections,
         embeddings=build_embeddings(demo_mode=not live),
         fallback_text=_doc_text,
+        persist_dir=config.CHROMA_DIR,
     )
 
 
 def _restore_saved_document(learner_id: str, doc_id: str) -> bool:
-    """Mở lại tài liệu đã lưu của profile (dùng cache FAISS, không gọi LLM dựng lại concept map)."""
+    """Mở lại tài liệu đã lưu của profile (dùng lại vector Chroma, không gọi LLM dựng lại concept map)."""
     saved = db.load_learner_document(learner_id, doc_id)
     if saved is None:
         return False
@@ -1323,7 +1328,7 @@ def _render_tab_lab(dna: LearnerDNA) -> None:
                             st.session_state.diff_report = old
                             st.rerun()
                         try:
-                            with st.spinner("Đang đối chiếu từng nhận định qua FAISS & phát hiện điểm mù..."):
+                            with st.spinner("Đang đối chiếu từng nhận định qua Chroma & phát hiện điểm mù..."):
                                 report, _ = breakthrough.run_cognitive_diff(
                                     learner_note=note_txt,
                                     kb=st.session_state.kb,
@@ -2619,7 +2624,7 @@ def _render_tab_practice(dna: LearnerDNA) -> None:
                 st.markdown("#### Vấn đáp ngược Feynman (Teach-Back)")
                 st.caption(
                     "Đóng vai người giảng: tự giải thích lại khái niệm dưới đây bằng lời của chính bạn. "
-                    "Hệ thống đối chiếu đoạn gốc qua FAISS để bắt đúng chỗ hiểu thiếu hoặc hiểu lệch."
+                    "Hệ thống đối chiếu đoạn gốc qua Chroma để bắt đúng chỗ hiểu thiếu hoặc hiểu lệch."
                 )
                 target_opts = concept_names or ["Chunking và Overlap"]
                 default_idx = 0
@@ -2670,7 +2675,7 @@ def _render_tab_practice(dna: LearnerDNA) -> None:
                             st.session_state.teach_back_eval = old
                             st.rerun()
                         try:
-                            with st.spinner("Đang đối chiếu câu giải thích với tài liệu gốc qua FAISS..."):
+                            with st.spinner("Đang đối chiếu câu giải thích với tài liệu gốc qua Chroma..."):
                                 ev, _ = adaptive.evaluate_teach_back(
                                     concept=chosen_concept,
                                     learner_answer=ans_text,
@@ -2939,7 +2944,7 @@ def _render_tab_analytics(dna: LearnerDNA) -> None:
                 [
                     {"Tuần": "Tuần 1", "Công nghệ": "OpenAI API & Pydantic Structured Output", "Áp dụng trong Study Coach": "Quiz có evidence nguyên văn & option_diagnostics bắt lỗi tư duy (`core/quiz.py`, `core/contracts.py`)"},
                     {"Tuần": "Tuần 2", "Công nghệ": "Function Calling, Streaming, Telemetry SQLite", "Áp dụng trong Study Coach": "Tool đọc/ghi Learner DNA, đếm token/chi phí & Retry backoff (`core/llm.py`, `core/db.py`)"},
-                    {"Tuần": "Tuần 3", "Công nghệ": "Embeddings & Semantic Search (FAISS)", "Áp dụng trong Study Coach": "Vector index tài liệu + Bản đồ nhiệt độ phủ + Chấm Vấn đáp Feynman (`core/rag.py`, `core/adaptive.py`)"},
+                    {"Tuần": "Tuần 3", "Công nghệ": "Embeddings & Semantic Search (Chroma)", "Áp dụng trong Study Coach": "Vector index tài liệu + Bản đồ nhiệt độ phủ + Chấm Vấn đáp Feynman (`core/rag.py`, `core/adaptive.py`)"},
                     {"Tuần": "Tuần 4", "Công nghệ": "LangChain Dual-Memory RAG", "Áp dụng trong Study Coach": "Tách chunk có overlap & metadata + Ký ức kép tài liệu và lịch sử lỗi sai (`core/rag.py`)"},
                     {"Tuần": "Tuần 5", "Công nghệ": "LangGraph Agent & Vision", "Áp dụng trong Study Coach": "Đồ thị rẽ 4 nhánh sư phạm theo trình độ + Vision chấm bài nháp từng bước (`core/coach_graph.py`, `core/vision.py`)"},
                 ],

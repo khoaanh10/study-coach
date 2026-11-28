@@ -37,8 +37,9 @@ def _run_naive_baseline(items: list[dict], sections: list[dict]) -> dict:
     truy xuất đúng nguồn; (2) có/không có cổng từ chối. Mục (2) là bật/tắt một tính năng, không phải kết quả
     đo cải tiến độc lập.
     """
-    from langchain_community.vectorstores import FAISS
     from langchain_core.documents import Document
+
+    from core.rag import _open_store
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     splitter = RecursiveCharacterTextSplitter(chunk_size=1400, chunk_overlap=0)
@@ -47,7 +48,7 @@ def _run_naive_baseline(items: list[dict], sections: list[dict]) -> dict:
         for sec in sections
         if (sec.get("text") or "").strip()
     ]
-    store = FAISS.from_documents(splitter.split_documents(raw), LocalNGramEmbeddings())
+    store = _open_store(splitter.split_documents(raw), LocalNGramEmbeddings(), None, "baseline")
 
     in_scope_hits = 0
     in_scope_total = 0

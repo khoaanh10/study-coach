@@ -44,6 +44,8 @@ BLOOM_LEVELS = ["Nhớ", "Hiểu", "Vận dụng", "Phân tích"]
 LEARNER_LEVELS = ["Mới bắt đầu", "Trung bình", "Nâng cao"]
 
 DB_PATH = os.getenv("DB_PATH", str(BASE_DIR / "data" / "study_coach.db"))
+# Vector store Chroma lưu đĩa: mở lại tài liệu không phải gọi Embeddings API lần nữa.
+CHROMA_DIR = os.getenv("CHROMA_DIR", str(BASE_DIR / "data" / "chroma"))
 MAX_SESSION_COST_USD = float(os.getenv("MAX_SESSION_COST_USD", "1.0"))
 
 # Giá ước tính (USD / 1M token) theo bảng giá tham khảo cho việc theo dõi chi phí.

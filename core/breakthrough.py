@@ -1,4 +1,4 @@
-"""Phòng Lab Đột Phá: 4 tính năng chưa có ngoài thị trường dùng LangChain, FAISS, LangGraph & Structured Output."""
+"""Phòng Lab Đột Phá: 4 tính năng chưa có ngoài thị trường dùng LangChain, Chroma, LangGraph & Structured Output."""
 from __future__ import annotations
 
 import hashlib
@@ -117,7 +117,7 @@ def _offline_cognitive_diff(
         top_chunk = chunks[0] if chunks else None
         page_ref = top_chunk.page if top_chunk and top_chunk.page else "[Tài liệu]"
 
-        # Bắt các quy luật mâu thuẫn kinh điển bám theo tài liệu truy xuất từ FAISS
+        # Bắt các quy luật mâu thuẫn kinh điển bám theo tài liệu truy xuất từ Chroma
         if is_default and (
             ("chunk" in low or "đoạn" in low)
             and _claim_has_wrong_phrase(low, ("mất ngữ cảnh",), require=("lớn",), forbid=("nhỏ",))
@@ -377,7 +377,7 @@ _CURRICULUM_INCIDENTS: list[IncidentScenario] = [
             ),
             IncidentClue(
                 tool_name="inspect_logs",
-                title="Log truy xuất đoạn tài liệu (FAISS)",
+                title="Log truy xuất đoạn tài liệu (Chroma)",
                 output="Chunk #11 kết thúc giữa câu: 'Khi phát hiện lỗi mạng hoặc rate limit thì...' -> Mất phần sau ở Chunk #12!",
             ),
             IncidentClue(

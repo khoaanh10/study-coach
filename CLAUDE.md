@@ -4,7 +4,7 @@ Gia sư AI thích ứng trên chính tài liệu của người học, phát tri
 Trả lời bằng tiếng Việt.
 
 ## Công nghệ (đủ 5 lớp giáo trình)
-Python 3.12, Streamlit, OpenAI API (AI Portal: `GPT-4o-mini`, `GPT-4.1-mini`, `text-embedding-3-small`), Pydantic, LangChain (`langchain-core`, `langchain-openai`, `langchain-community`, `langchain-text-splitters`), FAISS (`faiss-cpu`), LangGraph (`langgraph`), SQLite (`sqlite3`), Pillow, pypdf, pytest.
+Python 3.12, Streamlit, OpenAI API (AI Portal: `GPT-4o-mini`, `GPT-4.1-mini`, `text-embedding-3-small`), Pydantic, LangChain (`langchain-core`, `langchain-openai`, `langchain-community`, `langchain-text-splitters`), Chroma (`chromadb`, `langchain-chroma`), LangGraph (`langgraph`), SQLite (`sqlite3`), Pillow, pypdf, pytest.
 
 ## Cấu trúc chính
 ```
@@ -17,7 +17,7 @@ core/llm.py              Lớp gọi LLM duy nhất (structured, tools, stream, 
 core/demo_provider.py    Xử lý Grounded Offline Demo bám chunk thật khi chưa có API key
 core/loader.py           Đọc PDF/TXT/MD/DOCX/PPTX giữ metadata [Trang n] / [Mục n], nạp sẵn samples/
 core/quiz.py             generate_quiz, generate_adaptive_quiz, grade, chấm câu mở (grade_open_answers)
-core/rag.py              Embeddings + FAISS Dual-Memory RAG (tài liệu + lỗi sai)
+core/rag.py              Embeddings + Chroma Dual-Memory RAG (tài liệu lưu `data/chroma`, lỗi sai ở thư mục tạm)
 core/adaptive.py         Concept Map, Placement Test, Feynman Teach-Back, Study Plan, phiên Ôn hôm nay
 core/breakthrough.py     Phòng Lab: Cognitive Diff, Incident Simulator, Trojan Bug-Hunt, Devil's Advocate
 core/coach_graph.py      LangGraph StateGraph 4 nhánh sư phạm + Tool Calling traces

@@ -1,18 +1,25 @@
-"""Tầng RAG Dual-Memory: Embeddings + FAISS + LangChain Text Splitter + Ký ức lỗi sai cá nhân."""
+"""Tầng RAG Dual-Memory: Embeddings + Chroma + LangChain Text Splitter + Ký ức lỗi sai cá nhân."""
 from __future__ import annotations
 
+import atexit
 import hashlib
+import shutil
+import tempfile
 import re
 import unicodedata
+import uuid
 import warnings
+from pathlib import Path
 from typing import Iterable
 
 warnings.filterwarnings("ignore", message=".*langchain-community.*", category=DeprecationWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="langchain_community")
 
+import chromadb  # noqa: E402
 import numpy as np  # noqa: E402
+from chromadb.config import Settings  # noqa: E402
+from langchain_chroma import Chroma  # noqa: E402
 from openai import OpenAIError  # noqa: E402
-from langchain_community.vectorstores import FAISS  # noqa: E402
 from langchain_core.documents import Document  # noqa: E402
 from langchain_core.embeddings import Embeddings  # noqa: E402
 from langchain_openai import OpenAIEmbeddings  # noqa: E402
@@ -140,10 +147,92 @@ def build_embeddings(demo_mode: bool = False) -> Embeddings:
     return LocalNGramEmbeddings()
 
 
+_CLIENTS: dict[str, chromadb.ClientAPI] = {}
+# Khoảng cách L2 bình phương (như FAISS cũ): vector đã chuẩn hóa nên cosine = 1 - d/2.
+_COLLECTION_META = {"hnsw:space": "l2", "hnsw:batch_size": 2, "hnsw:sync_threshold": 2}
+
+
+_SCRATCH_DIR: str | None = None
+
+
+def _scratch_dir() -> str:
+    """Thư mục tạm cho collection không cần giữ lâu (lỗi tư duy, test), tự xóa khi tiến trình thoát.
+
+    Không dùng EphemeralClient: Chroma giới hạn bộ nhớ và đẩy chỉ mục vector của collection ít dùng
+    ra khỏi RAM; bản trong RAM thì mất hẳn (count vẫn đúng nhưng truy vấn trả về rỗng), còn bản lưu đĩa
+    sẽ được nạp lại.
+    """
+    global _SCRATCH_DIR
+    if _SCRATCH_DIR is None:
+        _SCRATCH_DIR = tempfile.mkdtemp(prefix="study-coach-chroma-")
+        atexit.register(shutil.rmtree, _SCRATCH_DIR, ignore_errors=True)
+    return _SCRATCH_DIR
+
+
+def _chroma_client(persist_dir: str | None) -> chromadb.ClientAPI:
+    """Một client cho mỗi thư mục (Chroma không cho mở 2 client khác cấu hình trên cùng thư mục)."""
+    key = str(Path(persist_dir or _scratch_dir()).resolve())
+    if key not in _CLIENTS:
+        Path(key).mkdir(parents=True, exist_ok=True)
+        settings = Settings(anonymized_telemetry=False, allow_reset=False)
+        _CLIENTS[key] = chromadb.PersistentClient(path=key, settings=settings)
+    return _CLIENTS[key]
+
+
+def _embedding_tag(embeddings: Embeddings) -> str:
+    if isinstance(embeddings, LocalNGramEmbeddings):
+        return f"local{embeddings.dim}"
+    return "openai-" + re.sub(r"[^a-z0-9]+", "-", str(getattr(embeddings, "model", "emb")).lower())
+
+
+def _docs_fingerprint(docs: list[Document]) -> str:
+    h = hashlib.sha1()
+    for d in docs:
+        h.update(d.page_content.encode("utf-8"))
+        h.update(repr(sorted(d.metadata.items())).encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def _open_store(
+    docs: list[Document], embeddings: Embeddings, persist_dir: str | None, prefix: str
+) -> Chroma:
+    """Mở collection Chroma; nếu đã lưu đủ chunk trên đĩa thì dùng lại, không gọi embedding lần nữa.
+
+    Tên collection = loại tài liệu + loại embedding + vân tay nội dung, nên tài liệu sửa đổi hoặc
+    đổi model embedding sẽ tạo collection mới thay vì trộn vector khác thang đo.
+    """
+    client = _chroma_client(persist_dir)
+    if persist_dir:
+        name = f"{prefix}-{_embedding_tag(embeddings)}-{_docs_fingerprint(docs)}"
+    else:
+        name = f"{prefix}-{uuid.uuid4().hex[:12]}"
+    store = Chroma(
+        collection_name=name,
+        embedding_function=embeddings,
+        client=client,
+        collection_metadata=_COLLECTION_META,
+    )
+    if store._collection.count() != len(docs):
+        if store._collection.count():
+            client.delete_collection(name)
+            store = Chroma(
+                collection_name=name, embedding_function=embeddings, client=client,
+                collection_metadata=_COLLECTION_META,
+            )
+        ids = [f"{i:06d}" for i in range(len(docs))]
+        try:
+            store.add_documents(docs, ids=ids)
+        except Exception:
+            client.delete_collection(name)
+            raise
+    return store
+
+
 class DualMemoryKnowledgeBase:
-    """Cơ sở tri thức RAG 2 ngăn trên LangChain + FAISS:
-    - Ngăn 1 (`doc_store`): chunk tài liệu học kèm metadata trang/mục.
-    - Ngăn 2 (`mistake_store`): vector lỗi tư duy cá nhân từ SQLite để cá nhân hóa truy hồi.
+    """Cơ sở tri thức RAG 2 ngăn trên LangChain + Chroma:
+    - Ngăn 1 (`doc_store`): chunk tài liệu học kèm metadata trang/mục, lưu đĩa nếu có `persist_dir`.
+    - Ngăn 2 (`mistake_store`): vector lỗi tư duy cá nhân từ SQLite để cá nhân hóa truy hồi (chỉ trong RAM,
+      dựng lại mỗi lần đồng bộ hồ sơ).
     """
 
     def __init__(
@@ -151,8 +240,10 @@ class DualMemoryKnowledgeBase:
         sections: list[dict],
         embeddings: Embeddings | None = None,
         fallback_text: str = "",
+        persist_dir: str | None = None,
     ) -> None:
         self.embeddings = embeddings or LocalNGramEmbeddings()
+        self.persist_dir = persist_dir
         self.splitter = RecursiveCharacterTextSplitter(
             chunk_size=550,
             chunk_overlap=90,
@@ -161,10 +252,10 @@ class DualMemoryKnowledgeBase:
         self.documents: list[Document] = []
         self.corpus_vocab: set[str] = set()
         self.corpus_vocab_folded: set[str] = set()
-        self.doc_store: FAISS | None = None
-        self.mistake_store: FAISS | None = None
+        self.doc_store: Chroma | None = None
+        self.mistake_store: Chroma | None = None
         # Chỉ có khi embedding chính KHÔNG phải bản cục bộ: dùng riêng cho cổng ngoài-tài-liệu (xem _build_doc_index).
-        self.scope_store: FAISS | None = None
+        self.scope_store: Chroma | None = None
         self._build_doc_index(sections, fallback_text)
 
     def _build_doc_index(self, sections: list[dict], fallback_text: str) -> None:
@@ -205,18 +296,18 @@ class DualMemoryKnowledgeBase:
                     self.corpus_vocab_folded.add(ftok)
 
         try:
-            self.doc_store = FAISS.from_documents(self.documents, self.embeddings)
+            self.doc_store = _open_store(self.documents, self.embeddings, self.persist_dir, "doc")
         except Exception:
             # Dự phòng tự động sang embedding cục bộ nếu cổng không hỗ trợ endpoint embedding.
             self.embeddings = LocalNGramEmbeddings()
-            self.doc_store = FAISS.from_documents(self.documents, self.embeddings)
+            self.doc_store = _open_store(self.documents, self.embeddings, self.persist_dir, "doc")
 
         if not isinstance(self.embeddings, LocalNGramEmbeddings):
             # Các ngưỡng của cổng ngoài-tài-liệu trong retrieve() được chỉnh theo thang điểm của embedding cục bộ.
             # Điểm cosine của embedding OpenAI cao hơn hẳn (câu ngoài tài liệu vẫn đạt 0,2 đến 0,4), nên dùng chung
             # ngưỡng sẽ để lọt câu ngoài tài liệu. Vì vậy: OpenAI chỉ xếp hạng đoạn trích, còn quyết định
             # trong/ngoài tài liệu dùng điểm của bản cục bộ (chạy offline, rất nhẹ).
-            self.scope_store = FAISS.from_documents(self.documents, LocalNGramEmbeddings())
+            self.scope_store = _open_store(self.documents, LocalNGramEmbeddings(), self.persist_dir, "scope")
 
     def sync_learner_mistakes(self, learner_dna: LearnerDNA) -> None:
         """Đồng bộ vector store ngăn 2 từ danh sách lỗi tư duy của người học."""
@@ -228,13 +319,22 @@ class DualMemoryKnowledgeBase:
                     metadata={"topic": m.topic, "resolved": False, "occurrences": m.occurrences},
                 )
             )
+        self._drop_mistake_store()
         if not mistake_docs:
-            self.mistake_store = None
             return
         try:
-            self.mistake_store = FAISS.from_documents(mistake_docs, self.embeddings)
+            self.mistake_store = _open_store(mistake_docs, self.embeddings, None, "mistake")
         except Exception:
-            self.mistake_store = FAISS.from_documents(mistake_docs, LocalNGramEmbeddings())
+            self.mistake_store = _open_store(mistake_docs, LocalNGramEmbeddings(), None, "mistake")
+
+    def _drop_mistake_store(self) -> None:
+        """Xóa collection lỗi cũ (thư mục tạm) để không tích tụ collection mỗi lần đồng bộ."""
+        if self.mistake_store is not None:
+            try:
+                _chroma_client(None).delete_collection(self.mistake_store._collection.name)
+            except Exception:
+                pass
+        self.mistake_store = None
 
     def retrieve(self, query: str, top_k: int = 4) -> tuple[list[RetrievedChunk], bool]:
         """Truy xuất top-k đoạn tài liệu liên quan và xác định câu hỏi có nằm trong tài liệu không."""

@@ -1,6 +1,6 @@
 # Study Coach 2.0 — Gia sư AI Thích ứng theo Năng lực Cá nhân
 
-Ứng dụng học tập cá nhân hóa chạy trực tiếp trên tài liệu của người học, tích hợp trọn vẹn 5 lớp công nghệ: **OpenAI Structured Output**, **Function Calling & SQLite Telemetry**, **Embeddings & FAISS**, **LangChain Dual-Memory RAG**, và **LangGraph Socratic Agent + Vision**.
+Ứng dụng học tập cá nhân hóa chạy trực tiếp trên tài liệu của người học, tích hợp trọn vẹn 5 lớp công nghệ: **OpenAI Structured Output**, **Function Calling & SQLite Telemetry**, **Embeddings & Chroma**, **LangChain Dual-Memory RAG**, và **LangGraph Socratic Agent + Vision**.
 
 ## Chức năng chính
 1. **Tài khoản và phiên đăng nhập:** Đăng ký / đăng nhập `username/password` (băm `PBKDF2-SHA256` 200.000 vòng + salt 16 byte), form đăng nhập 1-click hoặc nhấn `Enter`, phiên lưu qua cookie `sc_session` ký HMAC bằng khóa bí mật `SESSION_SECRET` (URL sạch, F5 hoặc mở tab mới không bị đăng xuất).
@@ -59,7 +59,7 @@ Lưu ý: `eval/` chỉ đo phần **truy xuất** (nhận biết câu trong/ngo�
 | `core/demo_provider.py` | Bộ xử lý offline bám sát chunk thật và Learner DNA (dùng cho pytest/eval, không cần key) |
 | `core/loader.py` | Đọc PDF/TXT/MD/DOCX/PPTX kèm `[Trang n]` / `[Mục n]`, nạp sẵn giáo trình mẫu |
 | `core/quiz.py` | Sinh quiz thích ứng, lọc câu không bám nguồn, chấm trắc nghiệm và câu mở (`grade_open_answers`), bắt bệnh đáp án sai |
-| `core/rag.py` | Embeddings + FAISS + LangChain Dual-Memory RAG (tài liệu + ký ức lỗi sai, hỗ trợ tiếng Việt không dấu) |
+| `core/rag.py` | Embeddings + Chroma (lưu `data/chroma`) + LangChain Dual-Memory RAG (tài liệu + ký ức lỗi sai, hỗ trợ tiếng Việt không dấu) |
 | `core/adaptive.py` | Concept Map, bài chẩn đoán đầu vào, chấm Feynman Teach-Back, lộ trình ôn tập, phiên Ôn hôm nay (`build_review_session`) |
 | `core/breakthrough.py` | Phòng Lab: Cognitive Diff, Incident Simulator, Trojan Bug-Hunt, Devil's Advocate Q&A |
 | `core/coach_graph.py` | Đồ thị LangGraph `StateGraph`: LLM Router `_IntentRouterOutput`, 4 nhánh sư phạm, streaming `stream_coach_turn` & trace tool calling |

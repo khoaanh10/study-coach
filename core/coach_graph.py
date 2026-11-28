@@ -355,7 +355,7 @@ def _classify_conversation_intent(
     words = q_fold.split()
 
     # Nhận diện từ khóa kỹ thuật cụ thể trong tài liệu hiện tại để không nhầm câu hỏi chuyên môn thành chào hỏi.
-    domain_terms = {"rag", "chunk", "chunking", "overlap", "embedding", "embeddings", "cosine", "vector", "faiss", "top-k", "openai", "api key", "messages", "temperature", "structured", "pydantic", "function calling", "rerank"}
+    domain_terms = {"rag", "chunk", "chunking", "overlap", "embedding", "embeddings", "cosine", "vector", "faiss", "chroma", "top-k", "openai", "api key", "messages", "temperature", "structured", "pydantic", "function calling", "rerank"}
     for node in concept_map.concepts:
         for kw in node.key_terms[:4]:
             if len(kw.strip()) >= 3:
@@ -679,7 +679,7 @@ def _find_prerequisite_gap(
 
 
 def _inspect_state(state: CoachState, kb: DualMemoryKnowledgeBase) -> dict:
-    """Thực thi pha đọc LearnerDNA + tìm FAISS Dual-Memory và xác định ngữ cảnh hội thoại."""
+    """Thực thi pha đọc LearnerDNA + tìm Chroma Dual-Memory và xác định ngữ cảnh hội thoại."""
     dna = state["learner_dna"]
     cmap = state["concept_map"]
     traces: list[ToolCallTrace] = []
@@ -926,7 +926,7 @@ def _inspect_state(state: CoachState, kb: DualMemoryKnowledgeBase) -> dict:
             target_ctx = state.get("focus_topic") or llm_matched or ""
 
         if llm_router is not None and llm_router.in_scope:
-            # Live Context-First mode: tin tưởng quyết định in_scope của LLM Router, dùng FAISS để lấy đoạn trích nguồn.
+            # Live Context-First mode: tin tưởng quyết định in_scope của LLM Router, dùng Chroma để lấy đoạn trích nguồn.
             if conv_intent == "socratic_answer":
                 target_ctx = target_ctx or last_topic
                 q_search = llm_router.standalone_query.strip() or f"{target_ctx}. {last_follow_up or state['query']}"
