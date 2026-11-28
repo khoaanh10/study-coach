@@ -11,7 +11,7 @@
 6. **Ôn hôm nay:** Gom các khái niệm đến hạn ôn và lỗi tư duy đang mở thành một phiên ôn ngắn (tối đa 8 câu), kèm chuỗi ngày học liên tục.
 7. **Phòng Lab:** Git Diff cho Não bộ (đối chiếu ghi chú với giáo trình), Ca trực sự cố, Săn lỗi cài bẫy, Hội đồng phản biện.
 8. **Lộ trình & Số liệu:** Biểu đồ tiến bộ theo thời gian, mức thành thạo theo khái niệm, radar ảo tưởng hiểu bài, lộ trình ôn tập ưu tiên, sổ tay lỗi tư duy (tải Markdown, flashcard CSV/Markdown), telemetry token/độ trễ/chi phí và bộ eval 20 câu.
-9. **Giao diện:** Thanh điều hướng dọc 7 trang, khung chat dạng bong bóng cao hết màn hình với chỉ báo "đang suy nghĩ", toàn bộ CSS và design tokens nằm trong `core/ui_theme.css`.
+9. **Giao diện:** Phong cách pastel ấm (nền kem, màu chủ đạo nâu-cam, font Nunito), linh vật mèo SVG, icon minh họa màu cho menu và thẻ số liệu; thanh điều hướng dọc 7 trang, khung chat dạng bong bóng cao hết màn hình với chỉ báo "đang suy nghĩ"; toàn bộ CSS và design tokens nằm trong `core/ui_theme.css`.
 
 ## Cài đặt & Chạy
 
@@ -65,7 +65,8 @@ Lưu ý: `eval/` chỉ đo phần **truy xuất** (nhận biết câu trong/ngo�
 | `core/coach_graph.py` | Đồ thị LangGraph `StateGraph`: LLM Router `_IntentRouterOutput`, 4 nhánh sư phạm, streaming `stream_coach_turn` & trace tool calling |
 | `core/vision.py` | Sinh ảnh bài nháp mẫu và chấm từng bước đối chiếu tài liệu nguồn |
 | `core/export.py` | Xuất sổ tay lỗi tư duy, flashcard và ghi chú đã hiệu đính ra Markdown/CSV |
-| `core/ui_theme.py` | Icon SVG và các hàm dựng HTML cho giao diện (`render_*_html`) |
+| `core/ui_theme.py` | Icon SVG, linh vật mèo và các hàm dựng HTML cho giao diện (`render_*_html`) |
+| `core/illustrations.py` | Bộ icon minh họa màu (SVG) cho menu và thẻ số liệu, gắn vào menu bằng CSS data URI |
 | `core/ui_theme.css` | Design tokens (màu, bo góc, bóng) và toàn bộ CSS giao diện |
 | `eval/` | Bộ 20 câu hỏi đánh giá (`questions.json`) và script `run_eval.py` (đo phần truy xuất, kèm cấu hình đối chứng và bộ giữ riêng `holdout.json` 24 câu) |
 | `tests/` | **249 test tự động** trong 10 file (`test_quiz.py`, `test_fixes.py`, `test_adaptive_coach.py`, `test_breakthrough.py`, `test_chatbot_deep.py`, `test_chatbot_exhaustive.py`, `test_app_ui.py`, `test_core_fixes.py`, `test_ui_fixes.py`, `test_features.py`) |

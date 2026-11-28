@@ -23,7 +23,8 @@ core/breakthrough.py     Phòng Lab: Cognitive Diff, Incident Simulator, Trojan 
 core/coach_graph.py      LangGraph StateGraph 4 nhánh sư phạm + Tool Calling traces
 core/vision.py           Chấm ảnh bài nháp / code đối chiếu tài liệu nguồn
 core/export.py           Xuất sổ tay lỗi tư duy, flashcard, ghi chú đã hiệu đính (Markdown/CSV)
-core/ui_theme.py         SVG icons + các hàm render HTML (KPI, thẻ khái niệm, chat, Diff/Radar)
+core/ui_theme.py         SVG icons, linh vật mèo + các hàm render HTML (KPI, thẻ khái niệm, chat, Diff/Radar)
+core/illustrations.py    Icon minh họa màu cho menu và thẻ KPI (SVG, gắn vào menu qua CSS data URI)
 core/ui_theme.css        Design tokens (màu, bo góc, bóng) và toàn bộ CSS giao diện
 eval/                    questions.json (20 câu) + run_eval.py
 samples/                 Văn bản mẫu + 2 ảnh mẫu trong samples/vision/
