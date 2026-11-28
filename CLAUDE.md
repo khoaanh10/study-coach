@@ -28,7 +28,7 @@ core/illustrations.py    Icon minh họa màu cho menu và thẻ KPI (SVG, gắn
 core/ui_theme.css        Design tokens (màu, bo góc, bóng) và toàn bộ CSS giao diện
 eval/                    questions.json (20 câu) + run_eval.py
 samples/                 Văn bản mẫu + 2 ảnh mẫu trong samples/vision/
-tests/                   249 test tự động (pytest + AppTest), chạy không cần API key
+tests/                   252 test tự động (pytest + AppTest), chạy không cần API key
 ```
 
 ## Lệnh chuẩn (Windows dùng python -m)

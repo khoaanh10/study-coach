@@ -309,31 +309,52 @@ class DualMemoryKnowledgeBase:
             # trong/ngoài tài liệu dùng điểm của bản cục bộ (chạy offline, rất nhẹ).
             self.scope_store = _open_store(self.documents, LocalNGramEmbeddings(), self.persist_dir, "scope")
 
-    def sync_learner_mistakes(self, learner_dna: LearnerDNA) -> None:
-        """Đồng bộ vector store ngăn 2 từ danh sách lỗi tư duy của người học."""
-        mistake_docs: list[Document] = []
-        for m in learner_dna.active_misconceptions:
-            mistake_docs.append(
-                Document(
-                    page_content=f"Chủ đề {m.topic}: {m.description}",
-                    metadata={"topic": m.topic, "resolved": False, "occurrences": m.occurrences},
-                )
+    @staticmethod
+    def _mistake_documents(learner_dna: LearnerDNA) -> list[Document]:
+        return [
+            Document(
+                page_content=f"Chủ đề {m.topic}: {m.description}",
+                metadata={
+                    "topic": m.topic,
+                    "resolved": False,
+                    "occurrences": m.occurrences,
+                    "learner_id": learner_dna.learner_id,
+                },
             )
-        self._drop_mistake_store()
-        if not mistake_docs:
+            for m in learner_dna.active_misconceptions
+        ]
+
+    def _build_mistake_store(self, learner_dna: LearnerDNA) -> Chroma | None:
+        """Dựng một collection lỗi tư duy MỚI, riêng cho một người học (tên ngẫu nhiên, thư mục tạm)."""
+        docs = self._mistake_documents(learner_dna)
+        if not docs:
+            return None
+        try:
+            return _open_store(docs, self.embeddings, None, "mistake")
+        except Exception:
+            return _open_store(docs, LocalNGramEmbeddings(), None, "mistake")
+
+    @staticmethod
+    def _drop_store(store: Chroma | None) -> None:
+        if store is None:
             return
         try:
-            self.mistake_store = _open_store(mistake_docs, self.embeddings, None, "mistake")
+            _chroma_client(None).delete_collection(store._collection.name)
         except Exception:
-            self.mistake_store = _open_store(mistake_docs, LocalNGramEmbeddings(), None, "mistake")
+            pass
+
+    def sync_learner_mistakes(self, learner_dna: LearnerDNA) -> None:
+        """Đồng bộ ngăn 2 lên chính đối tượng KB này.
+
+        Chỉ an toàn khi KB thuộc riêng một người. KB trong app được cache dùng chung giữa các phiên, nên
+        luồng Gia sư gọi `retrieve_past_mistakes(..., learner_dna=dna)` để không ghi trạng thái lên KB.
+        """
+        self._drop_mistake_store()
+        self.mistake_store = self._build_mistake_store(learner_dna)
 
     def _drop_mistake_store(self) -> None:
         """Xóa collection lỗi cũ (thư mục tạm) để không tích tụ collection mỗi lần đồng bộ."""
-        if self.mistake_store is not None:
-            try:
-                _chroma_client(None).delete_collection(self.mistake_store._collection.name)
-            except Exception:
-                pass
+        self._drop_store(self.mistake_store)
         self.mistake_store = None
 
     def retrieve(self, query: str, top_k: int = 4) -> tuple[list[RetrievedChunk], bool]:
@@ -420,8 +441,26 @@ class DualMemoryKnowledgeBase:
 
         return chunks, is_in_scope
 
-    def retrieve_past_mistakes(self, query: str, top_k: int = 2) -> list[RetrievedChunk]:
-        if not self.mistake_store:
+    def retrieve_past_mistakes(
+        self, query: str, top_k: int = 2, learner_dna: LearnerDNA | None = None
+    ) -> list[RetrievedChunk]:
+        """Tìm lỗi tư duy cũ liên quan tới câu hỏi.
+
+        Có `learner_dna`: dựng ngăn lỗi tạm chỉ từ hồ sơ người đó, truy vấn xong thì xóa, không đụng tới
+        trạng thái dùng chung của KB (hai người hỏi cùng lúc trên cùng tài liệu không thấy lỗi của nhau).
+        Không có: dùng ngăn đã `sync_learner_mistakes` trước đó (giữ tương thích).
+        """
+        if learner_dna is not None:
+            store = self._build_mistake_store(learner_dna)
+            try:
+                return self._search_mistakes(store, query, top_k)
+            finally:
+                self._drop_store(store)
+        return self._search_mistakes(self.mistake_store, query, top_k)
+
+    @staticmethod
+    def _search_mistakes(store: Chroma | None, query: str, top_k: int) -> list[RetrievedChunk]:
+        if not store:
             return []
         q_content = {
             _strip_accents(t)
@@ -431,7 +470,7 @@ class DualMemoryKnowledgeBase:
         if not q_content:
             return []
         try:
-            pairs = self.mistake_store.similarity_search_with_score(query, k=top_k)
+            pairs = store.similarity_search_with_score(query, k=top_k)
         except OpenAIError as e:
             raise LLMError(friendly_error(e)) from e
         out: list[RetrievedChunk] = []

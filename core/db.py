@@ -25,6 +25,16 @@ from core.contracts import (
 
 DEFAULT_DOC_ID = "default_curriculum"
 
+
+def make_doc_id(prefix: str, learner_id: str, text: str) -> str:
+    """Mã tài liệu riêng cho từng người học: băm tài khoản + TOÀN BỘ nội dung.
+
+    Trước đây chỉ băm 2.000 ký tự đầu và không có tài khoản, nên hai tài liệu khác nhau có cùng phần đầu
+    (cùng trang bìa, cùng mẫu) bị coi là một và dùng chung bộ tìm kiếm đã cache.
+    """
+    digest = hashlib.sha256(f"{learner_id}\x1f{text}".encode("utf-8", errors="replace")).hexdigest()
+    return f"{prefix}_{digest[:16]}"
+
 DEMO_LEARNER_IDS = {"me", "intern_demo", "senior_demo"}
 _VALID_OVERALL_LEVELS = {"Mới bắt đầu", "Trung bình", "Nâng cao"}
 

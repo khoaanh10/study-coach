@@ -339,7 +339,7 @@ def _reset_doc_scoped_inputs(cmap: DocumentConceptMap | None) -> None:
 
 def _apply_new_document(text: str, sections: list[dict], title: str, doc_id: str) -> None:
     demo = _is_demo_mode()
-    kb = _build_cached_doc_kb(doc_id, not demo, sections, text)
+    kb = _build_cached_doc_kb(doc_id, not demo, _content_sig(sections, text), sections, text)
     cmap = adaptive.extract_concept_map(
         text,
         doc_id=doc_id,
@@ -379,10 +379,21 @@ def _apply_new_document(text: str, sections: list[dict], title: str, doc_id: str
     st.session_state.submission_results = {}
 
 
+def _content_sig(sections: list[dict], doc_text: str) -> str:
+    """Vân tay nội dung đưa vào khóa cache: cùng doc_id nhưng khác nội dung thì không dùng chung KB."""
+    raw = json.dumps(sections, ensure_ascii=False, sort_keys=True) + "\x1f" + (doc_text or "")
+    return hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()
+
+
 @st.cache_resource(show_spinner=False)
-def _build_cached_doc_kb(doc_id: str, live: bool, _sections: list[dict], _doc_text: str) -> DualMemoryKnowledgeBase:
-    """Cache KB trong RAM theo (doc_id, live); vector nằm trong Chroma trên đĩa (config.CHROMA_DIR) nên
-    khởi động lại server vẫn dùng lại được, không gọi lại OpenAI Embeddings."""
+def _build_cached_doc_kb(
+    doc_id: str, live: bool, content_sig: str, _sections: list[dict], _doc_text: str
+) -> DualMemoryKnowledgeBase:
+    """Cache KB trong RAM theo (doc_id, live, vân tay nội dung); vector nằm trong Chroma trên đĩa
+    (config.CHROMA_DIR) nên khởi động lại server vẫn dùng lại được, không gọi lại OpenAI Embeddings.
+
+    KB dùng chung giữa các phiên chỉ chứa nội dung tài liệu (giống hệt nhau theo content_sig); dữ liệu riêng
+    của người học (lỗi tư duy) không được giữ trên KB này mà truyền vào từng lượt truy vấn."""
     return DualMemoryKnowledgeBase(
         _sections,
         embeddings=build_embeddings(demo_mode=not live),
@@ -397,7 +408,9 @@ def _restore_saved_document(learner_id: str, doc_id: str) -> bool:
     if saved is None:
         return False
     live = config.has_live_api_key() and not _is_demo_mode()
-    kb = _build_cached_doc_kb(doc_id, live, saved["sections"], saved["doc_text"])
+    kb = _build_cached_doc_kb(
+        doc_id, live, _content_sig(saved["sections"], saved["doc_text"]), saved["sections"], saved["doc_text"]
+    )
     st.session_state.doc_id = doc_id
     st.session_state.doc_title = saved["title"]
     st.session_state.doc_text = saved["doc_text"]
@@ -409,7 +422,6 @@ def _restore_saved_document(learner_id: str, doc_id: str) -> bool:
     st.session_state.active_convs = {}
     _reset_learner_session_results()
     _reset_doc_scoped_inputs(saved["concept_map"])
-    kb.sync_learner_mistakes(db.get_learner_dna(learner_id, doc_id))
     return True
 
 
@@ -959,7 +971,7 @@ def _render_doc_manager(onboarding: bool = False) -> None:
                             combined, secs = load_structured_sections(file_tuples)
                             if len(combined.strip()) < 100 or _looks_meaningless(combined):
                                 raise ValueError("Nội dung tài liệu quá ngắn hoặc không chứa thông tin học tập rõ ràng.")
-                            new_id = "doc_" + hashlib.sha256(combined[:2000].encode("utf-8")).hexdigest()[:10]
+                            new_id = db.make_doc_id("doc", st.session_state.get("learner_id", ""), combined)
                             title = ", ".join(f.name for f in uploaded[:2]) + (f" (+{len(uploaded) - 2})" if len(uploaded) > 2 else "")
                             st.write("🧠 Xây dựng Bản đồ tri thức & chuẩn bị Gia sư AI...")
                             _apply_new_document(combined, secs, title, new_id)
@@ -987,7 +999,7 @@ def _render_doc_manager(onboarding: bool = False) -> None:
                             with st.status("✨ Đang phân tích nội dung bài học...", expanded=True) as status:
                                 st.write("📄 Tách mục & xây dựng Bản đồ tri thức...")
                                 combined, secs = load_sections_from_pasted_text(pasted, "Tài liệu dán tay")
-                                new_id = "paste_" + hashlib.sha256(combined[:2000].encode("utf-8")).hexdigest()[:10]
+                                new_id = db.make_doc_id("paste", st.session_state.get("learner_id", ""), combined)
                                 _apply_new_document(combined, secs, "Tài liệu văn bản cá nhân", new_id)
                                 status.update(label="✅ Đã nạp văn bản thành công!", state="complete", expanded=False)
                             st.toast("Đã nạp văn bản mới và lập bản đồ khái niệm.")

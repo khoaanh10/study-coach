@@ -962,8 +962,8 @@ def _inspect_state(state: CoachState, kb: DualMemoryKnowledgeBase) -> dict:
             )
         )
 
-        kb.sync_learner_mistakes(dna)
-        past_mistakes = kb.retrieve_past_mistakes(state["query"], top_k=2)
+        # KB có thể được cache dùng chung giữa các phiên: truyền hồ sơ vào truy vấn thay vì ghi lên KB.
+        past_mistakes = kb.retrieve_past_mistakes(state["query"], top_k=2, learner_dna=dna)
         topic = _detect_topic(state["query"], target_ctx or None, cmap, chunks)
         matching_active = [
             RetrievedChunk(

@@ -43,7 +43,7 @@ Không có server riêng: ứng dụng chạy trên máy người dùng (hoặc 
 | Hạn mức | $5/tháng mỗi key. `MAX_INPUT_CHARS = 12000` giới hạn chi phí mỗi lần gọi |
 | Lưu trữ | **SQLite** `data/study_coach.db` (11 bảng) + **Chroma** Dual-Memory: `doc_store` và `scope_store` (thêm khi dùng embedding OpenAI) lưu ở `data/chroma/`, đặt tên collection theo loại + model embedding + hash nội dung để mở lại không gọi Embeddings lần nữa; `mistake_store` dựng lại mỗi lần đồng bộ, nằm ở thư mục tạm |
 | Mã nguồn | GitLab nội bộ Fsoft Academy `origin/main` (repo đầy đủ) + GitHub `khoaanh10/study-coach` (chỉ chứa `SourceCode/`, để deploy) |
-| Kiểm thử | `pytest`, 249 test mock/offline, không cần key |
+| Kiểm thử | `pytest`, 252 test mock/offline, không cần key |
 | Dữ liệu mẫu | `samples/` (trong git) |
 | Dữ liệu chạy | `data/` (SQLite, `data/chroma/`, khóa phiên): **không commit**. Trên Streamlit Cloud ổ đĩa không được giữ qua lần khởi động lại/deploy, nên `data/` có thể mất |
 
@@ -82,7 +82,7 @@ Quy tắc: mỗi người dùng **key riêng**; không commit credential (`.env`
 
 ## 6. Kiểm thử, độ bền và đo chất lượng
 
-- **Test:** `pytest` với 249 test mock/offline, không cần API key, chạy được cả khi tách riêng `SourceCode/`.
+- **Test:** `pytest` với 252 test mock/offline, không cần API key, chạy được cả khi tách riêng `SourceCode/`.
 - **Eval:** `eval/questions.json` (20 câu) và `eval/holdout.json` (24 câu giữ riêng); kết quả lưu ở `eval/results/` để lập bảng trước/sau. Có thể chạy với embedding OpenAI thật qua `--openai-embeddings`.
 - **Độ bền:** retry có backoff khi lỗi tạm thời (quá tải, hết thời gian, mất mạng); chặn khi vượt ngân sách phiên; thông báo tiếng Việt rõ ràng khi PDF scan, văn bản quá ngắn, model trả sai định dạng; từ chối đúng khi câu hỏi ngoài tài liệu; `st.form` giữ thao tác không làm refresh giữa chừng.
 
@@ -116,5 +116,5 @@ Quy tắc: mỗi người dùng **key riêng**; không commit credential (`.env`
 - [x] Máy trình bày đã cài đủ thư viện, chạy offline với cache
 - [x] Còn ngân sách key cho ngày demo
 - [x] Không có key nào xuất hiện trong repo, ảnh chụp hay video
-- [x] 249 test pytest mock/offline đạt, không cần API key
+- [x] 252 test pytest mock/offline đạt, không cần API key
 - [x] Deploy Streamlit Community Cloud tự động từ GitHub `SourceCode/`

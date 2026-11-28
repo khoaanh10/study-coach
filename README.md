@@ -33,10 +33,10 @@ Chạy ứng dụng (dùng `python -m` để tương thích Windows App Control)
 python -m streamlit run app.py
 ```
 
-Chạy toàn bộ test tự động (**249 test**) và bộ đánh giá 20 câu:
+Chạy toàn bộ test tự động (**252 test**) và bộ đánh giá 20 câu:
 
 ```powershell
-python -m pytest -q          # 249 test tự động, chạy mock/offline không cần API key
+python -m pytest -q          # 252 test tự động, chạy mock/offline không cần API key
 python eval/run_eval.py
 python eval/run_eval.py --openai-embeddings   # đo lại với embedding OpenAI thật (cần key)
 ```
@@ -69,4 +69,4 @@ Lưu ý: `eval/` chỉ đo phần **truy xuất** (nhận biết câu trong/ngo�
 | `core/illustrations.py` | Bộ icon minh họa màu (SVG) cho menu và thẻ số liệu, gắn vào menu bằng CSS data URI |
 | `core/ui_theme.css` | Design tokens (màu, bo góc, bóng) và toàn bộ CSS giao diện |
 | `eval/` | Bộ 20 câu hỏi đánh giá (`questions.json`) và script `run_eval.py` (đo phần truy xuất, kèm cấu hình đối chứng và bộ giữ riêng `holdout.json` 24 câu) |
-| `tests/` | **249 test tự động** trong 10 file (`test_quiz.py`, `test_fixes.py`, `test_adaptive_coach.py`, `test_breakthrough.py`, `test_chatbot_deep.py`, `test_chatbot_exhaustive.py`, `test_app_ui.py`, `test_core_fixes.py`, `test_ui_fixes.py`, `test_features.py`) |
+| `tests/` | **252 test tự động** trong 11 file (`test_isolation.py`, `test_quiz.py`, `test_fixes.py`, `test_adaptive_coach.py`, `test_breakthrough.py`, `test_chatbot_deep.py`, `test_chatbot_exhaustive.py`, `test_app_ui.py`, `test_core_fixes.py`, `test_ui_fixes.py`, `test_features.py`) |
